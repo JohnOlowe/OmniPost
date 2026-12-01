@@ -44,6 +44,8 @@ public class AlumniMonthAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     void onCopyInfo(Member member);
 
     void onOpenPerson(Member member);
+
+    void onPair(Member member);
   }
 
   static final class Row {
@@ -297,6 +299,15 @@ public class AlumniMonthAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
       String tag = AlumniDesk.hasPhone(member) ? "tag" : "do not tag";
       binding.name.setText(AlumniDesk.cardName(member));
       binding.name.setOnClickListener(v -> listener.onOpenPerson(member));
+      if (binding.btnPair != null) {
+        if (row.fillIn) {
+          binding.btnPair.setVisibility(View.VISIBLE);
+          binding.btnPair.setOnClickListener(v -> listener.onPair(member));
+        } else {
+          binding.btnPair.setVisibility(View.GONE);
+          binding.btnPair.setOnClickListener(null);
+        }
+      }
       String also = AlumniSheet.namesDiffer(member)
         ? " · " + itemView.getContext().getString(R.string.alumni_also_known, AlumniSheet.sheetName(member))
         : "";

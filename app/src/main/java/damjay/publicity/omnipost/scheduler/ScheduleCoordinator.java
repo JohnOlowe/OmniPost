@@ -1071,6 +1071,60 @@ public final class ScheduleCoordinator {
     return stats;
   }
 
+  /**
+   * Collapse a Fill-in group number onto someone already on the desk.
+   * Roster birthday stays. Group number becomes the working phone.
+   */
+  public static boolean mergeFillIn(
+    Context context, long stubId, long keeperId, boolean useStubName) {
+    if (context == null || stubId <= 0L || keeperId <= 0L || stubId == keeperId) {
+      return false;
+    }
+    Context app = context.getApplicationContext();
+    AppDatabase db = AppDatabase.get(app);
+    Member stub = db.memberDao().getById(stubId);
+    Member keeper = db.memberDao().getById(keeperId);
+    if (stub == null || keeper == null || !Member.isAlumni(stub) || !Member.isAlumni(keeper)) {
+      return false;
+    }
+    AlumniMerge.apply(keeper, stub, useStubName);
+    moveSends(db, stub.id, keeper.id);
+    cancelMemberTasks(app, stub.id);
+    db.memberDao().update(keeper);
+    db.memberDao().deleteById(stub.id);
+    bootstrap(app);
+    return true;
+  }
+
+  private static void moveSends(AppDatabase db, long stubId, long keeperId) {
+    int yearMonth = AlumniMonth.yearMonth(Calendar.getInstance());
+    List<AlumniSend> month = db.alumniSendDao().getMonth(yearMonth);
+    if (month == null) {
+      return;
+    }
+    Set<String> keeperKinds = new HashSet<>();
+    for (AlumniSend send : month) {
+      if (send != null && send.memberId == keeperId) {
+        keeperKinds.add(send.kind);
+      }
+    }
+    for (AlumniSend send : month) {
+      if (send == null || send.memberId != stubId) {
+        continue;
+      }
+      db.alumniSendDao().delete(stubId, yearMonth, send.kind);
+      if (keeperKinds.contains(send.kind)) {
+        continue;
+      }
+      AlumniSend copy = new AlumniSend();
+      copy.memberId = keeperId;
+      copy.yearMonth = yearMonth;
+      copy.kind = send.kind;
+      copy.sentAt = send.sentAt;
+      db.alumniSendDao().upsert(copy);
+    }
+  }
+
   public static void pairAlumni(Context context, AlumniSheet.Row row, long rosterId) {
     if (context == null || row == null || rosterId <= 0L) {
       return;

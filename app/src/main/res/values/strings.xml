@@ -44,8 +44,20 @@
   <string name="alumni_section_wave">New month wave</string>
   <string name="alumni_section_wave_sub">Half of alumni, not previous pastors, not this month’s birthday people</string>
   <string name="alumni_section_fill">Fill in — group numbers</string>
-  <string name="alumni_section_fill_sub">Own Happy New Month plus ask for name, birthday, and a picture. Copy, WhatsApp, I’ve sent. Tap the name to save what they reply.</string>
-  <string name="empty_fill_in_desk">Import the group CSV, then copy Happy New Month and the details ask to each number. Tap the name to fill what they send.</string>
+  <string name="alumni_section_fill_sub">Own Happy New Month plus ask for name, birthday, and a picture. Pair with someone already here if they have no number, are not on WhatsApp, or sit on a second card.</string>
+  <string name="alumni_fill_pair">Pair with someone already here</string>
+  <string name="alumni_fill_pair_title">Pair with someone already here</string>
+  <string name="alumni_fill_pair_hint">They may already be on No number, Not on WhatsApp, or a second card. Search, compare, make them one.</string>
+  <string name="alumni_fill_pair_sheet">Group number %1$s · %2$s. Attach it to the card that is already here.</string>
+  <string name="alumni_fill_pair_empty">No close names. Search No number, Not on WhatsApp, or a duplicate card.</string>
+  <string name="alumni_fill_pair_this">This is them — one card</string>
+  <string name="alumni_fill_pair_which_name">Which name should stay?</string>
+  <string name="alumni_fill_pair_keep_name">Keep %1$s</string>
+  <string name="alumni_fill_pair_use_name">Use %1$s</string>
+  <string name="alumni_fill_pair_same_day">same birthday</string>
+  <string name="alumni_fill_pair_clash_day">different birthday — roster date stays</string>
+  <string name="alumni_fill_paired">One card. Group number is on the name that was already here.</string>
+  <string name="empty_fill_in_desk">Import the group CSV, then copy Happy New Month and the details ask to each number. Pair with someone already here if they have no number, are not on WhatsApp, or sit on a second card.</string>
   <string name="alumni_honorific">Title (blank = Mr / Ma)</string>
   <string name="alumni_caption_hnm_person">This person’s Happy New Month (blank = general)</string>
   <string name="alumni_caption_details_person">This person’s details ask (blank = general)</string>

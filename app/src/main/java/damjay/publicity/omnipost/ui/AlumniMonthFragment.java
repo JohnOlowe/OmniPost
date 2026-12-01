@@ -121,6 +121,9 @@ public class AlumniMonthFragment extends Fragment {
       public void onOpenPerson(Member member) {
         MemberEditActivity.open(requireContext(), member, false);
       }
+
+      @Override
+      public void onPair(Member member) {}
     });
     deskListener = new TaskAdapter.Listener() {
       @Override

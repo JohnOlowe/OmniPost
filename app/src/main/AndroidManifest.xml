@@ -152,6 +152,13 @@
       android:parentActivityName=".ui.AlumniMatchActivity"/>
 
     <activity
+      android:name=".ui.AlumniFillPairActivity"
+      android:exported="false"
+      android:label="@string/alumni_fill_pair_title"
+      android:parentActivityName=".ui.AlumniHomeActivity"
+      android:windowSoftInputMode="adjustResize"/>
+
+    <activity
       android:name=".ui.InstagramConvertActivity"
       android:exported="false"
       android:label="@string/instagram_title"

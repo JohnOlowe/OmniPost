@@ -37,6 +37,17 @@
       android:textSize="12sp"
       tools:text="Ma · 0803… · birthday month"/>
 
+    <com.google.android.material.button.MaterialButton
+      android:id="@+id/btn_pair"
+      style="@style/Widget.Material3.Button.OutlinedButton"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:layout_marginTop="8dp"
+      android:text="@string/alumni_fill_pair"
+      android:textColor="@color/gold"
+      android:visibility="gone"
+      app:strokeColor="@color/navy_700"/>
+
     <LinearLayout
       android:id="@+id/row_copy_info"
       android:layout_width="match_parent"

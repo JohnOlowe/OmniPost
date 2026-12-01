@@ -206,6 +206,16 @@ public class BirthdaysFragment extends Fragment {
       public void onOpenPerson(Member member) {
         MemberEditActivity.open(requireContext(), member, false);
       }
+
+      @Override
+      public void onPair(Member member) {
+        if (member == null) {
+          return;
+        }
+        Intent intent = new Intent(requireContext(), AlumniFillPairActivity.class);
+        intent.putExtra(ExtraKeys.MEMBER_ID, member.id);
+        startActivity(intent);
+      }
     });
     if (alumniHome) {
       binding.tabs.addTab(binding.tabs.newTab().setText(R.string.tab_alumni));
