@@ -42,6 +42,8 @@ public class AlumniMonthAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     void onNotOnWhatsApp(Member member);
 
     void onCopyInfo(Member member);
+
+    void onOpenPerson(Member member);
   }
 
   static final class Row {
@@ -50,6 +52,7 @@ public class AlumniMonthAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     final String subtitle;
     final Member member;
     final boolean birthday;
+    final boolean fillIn;
     final Task task;
 
     Row(String title, String subtitle) {
@@ -58,15 +61,21 @@ public class AlumniMonthAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
       this.subtitle = subtitle;
       this.member = null;
       this.birthday = false;
+      this.fillIn = false;
       this.task = null;
     }
 
     Row(Member member, boolean birthday) {
+      this(member, birthday, false);
+    }
+
+    Row(Member member, boolean birthday, boolean fillIn) {
       this.type = TYPE_PERSON;
       this.title = null;
       this.subtitle = null;
       this.member = member;
       this.birthday = birthday;
+      this.fillIn = fillIn;
       this.task = null;
     }
 
@@ -76,6 +85,7 @@ public class AlumniMonthAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
       this.subtitle = null;
       this.member = null;
       this.birthday = false;
+      this.fillIn = false;
       this.task = task;
     }
   }
@@ -90,6 +100,69 @@ public class AlumniMonthAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
   AlumniMonthAdapter(Listener listener) {
     this.listener = listener;
+  }
+
+  void submitFillIn(
+    List<Member> people,
+    Set<String> sentKeys,
+    Map<String, String> bag,
+    List<AlumniAddress> addresses,
+    int month,
+    String title,
+    String sub) {
+    submit(
+      null,
+      null,
+      sentKeys,
+      bag,
+      addresses,
+      month,
+      "",
+      "",
+      "",
+      "",
+      people,
+      title,
+      sub,
+      null,
+      "",
+      "",
+      null);
+  }
+
+  void submit(
+    List<Member> birthday,
+    List<Member> wave,
+    Set<String> sentKeys,
+    Map<String, String> bag,
+    List<AlumniAddress> addresses,
+    int month,
+    String birthdayTitle,
+    String birthdaySub,
+    String waveTitle,
+    String waveSub,
+    List<Task> desk,
+    String deskTitle,
+    String deskSub,
+    TaskAdapter.Listener taskListener) {
+    submit(
+      birthday,
+      wave,
+      sentKeys,
+      bag,
+      addresses,
+      month,
+      birthdayTitle,
+      birthdaySub,
+      waveTitle,
+      waveSub,
+      null,
+      "",
+      "",
+      desk,
+      deskTitle,
+      deskSub,
+      taskListener);
   }
 
   static String key(long memberId, String kind) {
@@ -107,6 +180,9 @@ public class AlumniMonthAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     String birthdaySub,
     String waveTitle,
     String waveSub,
+    List<Member> fillIn,
+    String fillTitle,
+    String fillSub,
     List<Task> desk,
     String deskTitle,
     String deskSub,
@@ -127,6 +203,12 @@ public class AlumniMonthAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
       rows.add(new Row(birthdayTitle, birthdaySub));
       for (Member member : birthday) {
         rows.add(new Row(member, true));
+      }
+    }
+    if (fillIn != null && !fillIn.isEmpty()) {
+      rows.add(new Row(fillTitle, fillSub));
+      for (Member member : fillIn) {
+        rows.add(new Row(member, false, true));
       }
     }
     if (wave != null && !wave.isEmpty()) {
@@ -213,16 +295,19 @@ public class AlumniMonthAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         ? AlumniDesk.displayPhone(member.phone)
         : itemView.getContext().getString(R.string.alumni_no_number_short);
       String tag = AlumniDesk.hasPhone(member) ? "tag" : "do not tag";
-      binding.name.setText(member.name);
+      binding.name.setText(AlumniDesk.cardName(member));
+      binding.name.setOnClickListener(v -> listener.onOpenPerson(member));
       String also = AlumniSheet.namesDiffer(member)
         ? " · " + itemView.getContext().getString(R.string.alumni_also_known, AlumniSheet.sheetName(member))
         : "";
+      String kind = row.fillIn ? "fill in" : row.birthday ? "birthday" : "wave";
       binding.meta.setText(
         (who.isEmpty() ? tag : who + " · " + tag)
           + " · "
           + phone
           + also
-          + (row.birthday ? " · birthday" : " · wave"));
+          + " · "
+          + kind);
       if (binding.rowCopyInfo != null) {
         if (row.birthday) {
           binding.rowCopyInfo.setVisibility(View.VISIBLE);
@@ -249,7 +334,7 @@ public class AlumniMonthAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
       }
       boolean showHnm = AlumniCopy.wantsHnm(
         member,
-        row.birthday ? AlumniCopy.KIND_BIRTHDAY : AlumniCopy.KIND_WAVE);
+        row.birthday || row.fillIn ? AlumniCopy.KIND_BIRTHDAY : AlumniCopy.KIND_WAVE);
       if (showHnm) {
         String hnm = AlumniCopy.hnm(member, month, now, bag, addresses);
         boolean done = sent.contains(key(member.id, AlumniSend.HNM));
@@ -265,7 +350,7 @@ public class AlumniMonthAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
       } else {
         binding.blockHnm.setVisibility(View.GONE);
       }
-      if (row.birthday) {
+      if (row.birthday || row.fillIn) {
         String details = AlumniCopy.details(member, month, now, bag, addresses);
         boolean done = sent.contains(key(member.id, AlumniSend.DETAILS));
         binding.blockDetails.setVisibility(View.VISIBLE);

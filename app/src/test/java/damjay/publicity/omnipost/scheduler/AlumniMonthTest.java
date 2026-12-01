@@ -192,6 +192,22 @@ public class AlumniMonthTest {
   }
 
   @Test
+  public void fillInPeopleAreGroupNumbersStillMissingDetails() {
+    Member stub = alumni("Campus Ada", 0);
+    stub.birthDay = 0;
+    stub.inGroup = true;
+    stub.id = 81;
+    Member complete = alumni("Ada Okafor", 10);
+    complete.inGroup = true;
+    complete.id = 82;
+    List<Member> all = Arrays.asList(stub, complete);
+    List<Member> fill = AlumniMonth.fillInPeople(all);
+    assertEquals(1, fill.size());
+    assertEquals(stub.id, fill.get(0).id);
+    assertEquals(1, AlumniMonth.peopleLeft(new ArrayList<>(), new ArrayList<>(), fill, new ArrayList<>()));
+  }
+
+  @Test
   public void nextAndLastMonthBirthdaysWaitSoTheWaveIsNotConsecutive() {
     int october = 10;
     int want = AlumniDesk.monthWave(october);

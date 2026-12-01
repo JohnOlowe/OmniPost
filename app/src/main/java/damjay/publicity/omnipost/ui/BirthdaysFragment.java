@@ -30,13 +30,16 @@ import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.textfield.TextInputEditText;
 import damjay.publicity.omnipost.R;
 import damjay.publicity.omnipost.data.AppDatabase;
+import damjay.publicity.omnipost.data.entity.AlumniSend;
 import damjay.publicity.omnipost.data.entity.Member;
 import damjay.publicity.omnipost.databinding.FragmentBirthdaysBinding;
 import damjay.publicity.omnipost.scheduler.AlumniContacts;
 import damjay.publicity.omnipost.scheduler.AlumniDesk;
 import damjay.publicity.omnipost.scheduler.AlumniMatch;
+import damjay.publicity.omnipost.scheduler.AlumniMonth;
 import damjay.publicity.omnipost.scheduler.AlumniPending;
 import damjay.publicity.omnipost.scheduler.AlumniSheet;
+import damjay.publicity.omnipost.scheduler.AlumniTemplates;
 import damjay.publicity.omnipost.scheduler.BirthdayHorizon;
 import damjay.publicity.omnipost.scheduler.ScheduleCoordinator;
 import damjay.publicity.omnipost.share.WhatsAppRouter;
@@ -50,8 +53,10 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public class BirthdaysFragment extends Fragment {
   public static final String ARG_ALUMNI_HOME = "alumni_home";
@@ -66,8 +71,11 @@ public class BirthdaysFragment extends Fragment {
 
   private FragmentBirthdaysBinding binding;
   private MemberAdapter adapter;
+  private AlumniMonthAdapter fillAdapter;
   private AlumniMatchActivity.Adapter pairAdapter;
   private final List<Member> all = new ArrayList<>();
+  private final List<Member> fillInMembers = new ArrayList<>();
+  private final List<AlumniSend> sends = new ArrayList<>();
   private final List<AlumniSheet.Row> pending = new ArrayList<>();
   private boolean alumniHome;
   private static final int TAB_MEMBERS = 0;
@@ -91,6 +99,7 @@ public class BirthdaysFragment extends Fragment {
   private int alumniCount;
   private int pastorCount;
   private int fillInCount;
+  private int yearMonth;
   private int noNumberCount;
   private int noWhatsAppCount;
   private boolean ignoreChip;
@@ -153,6 +162,50 @@ public class BirthdaysFragment extends Fragment {
         intent.putExtra(ExtraKeys.PENDING_ROW, row);
       }
       startActivity(intent);
+    });
+    fillAdapter = new AlumniMonthAdapter(new AlumniMonthAdapter.Listener() {
+      @Override
+      public void onCopy(Member member, String caption) {
+        sendFill(member, caption, false);
+      }
+
+      @Override
+      public void onWhatsApp(Member member, String caption) {
+        sendFill(member, caption, true);
+      }
+
+      @Override
+      public void onMarkSent(Member member, String kind, boolean sent) {
+        markFill(member, kind, sent);
+      }
+
+      @Override
+      public void onEditCaption(Member member, String kind) {
+        if (member == null) {
+          return;
+        }
+        Intent intent = new Intent(requireContext(), AlumniCaptionEditActivity.class);
+        intent.putExtra(ExtraKeys.MEMBER_ID, member.id);
+        String key = AlumniTemplates.HNM;
+        if (AlumniSend.DETAILS.equals(kind)) {
+          key = AlumniDesk.hasUsableName(member) ? AlumniTemplates.DETAILS : AlumniTemplates.FILL;
+        }
+        intent.putExtra(ExtraKeys.CAPTION_KEY, key);
+        startActivity(intent);
+      }
+
+      @Override
+      public void onNotOnWhatsApp(Member member) {
+        parkFillNotOnWhatsApp(member);
+      }
+
+      @Override
+      public void onCopyInfo(Member member) {}
+
+      @Override
+      public void onOpenPerson(Member member) {
+        MemberEditActivity.open(requireContext(), member, false);
+      }
     });
     if (alumniHome) {
       binding.tabs.addTab(binding.tabs.newTab().setText(R.string.tab_alumni));
@@ -220,6 +273,7 @@ public class BirthdaysFragment extends Fragment {
       startActivity(new Intent(requireContext(), AlumniMatchActivity.class)));
     binding.btnSaveAlumni.setOnClickListener(v -> saveAlumniContacts());
     binding.btnCopyBirthdays.setOnClickListener(v -> copyBirthdayList());
+    yearMonth = AlumniMonth.yearMonth(Calendar.getInstance());
     AppDatabase.get(requireContext())
       .memberDao()
       .observeAll()
@@ -231,6 +285,18 @@ public class BirthdaysFragment extends Fragment {
         rebuildCaches();
         paint();
       });
+    if (alumniHome) {
+      AppDatabase.get(requireContext())
+        .alumniSendDao()
+        .observeMonth(yearMonth)
+        .observe(getViewLifecycleOwner(), list -> {
+          sends.clear();
+          if (list != null) {
+            sends.addAll(list);
+          }
+          paint();
+        });
+    }
     binding.fab.setOnClickListener(v -> showEditor(null));
     syncHorizonChip();
     return binding.getRoot();
@@ -411,6 +477,8 @@ public class BirthdaysFragment extends Fragment {
     alumniCount = alumni.size();
     pastorCount = pastors.size();
     fillInCount = fillIn.size();
+    fillInMembers.clear();
+    fillInMembers.addAll(fillIn);
     noNumberCount = noNumber.size();
     noWhatsAppCount = noWhatsApp.size();
     Calendar now = Calendar.getInstance();
@@ -552,6 +620,10 @@ public class BirthdaysFragment extends Fragment {
       binding.fab.setVisibility(View.GONE);
       return;
     }
+    if (fillInTab) {
+      paintFillInDesk();
+      return;
+    }
     if (binding.list.getAdapter() != adapter) {
       binding.list.setAdapter(adapter);
     }
@@ -592,6 +664,96 @@ public class BirthdaysFragment extends Fragment {
           || tab == TAB_FILL_IN
           || tab == TAB_ALUMNI
           ? R.string.add_alumni : R.string.add_member));
+  }
+
+  private void paintFillInDesk() {
+    if (fillAdapter == null) {
+      return;
+    }
+    if (binding.list.getAdapter() != fillAdapter) {
+      binding.list.setAdapter(fillAdapter);
+    }
+    List<Member> people = new ArrayList<>();
+    for (Member member : fillInMembers) {
+      if (BirthdayHorizon.nameMatches(member, query)) {
+        people.add(member);
+      }
+    }
+    Set<String> sentKeys = new HashSet<>();
+    for (AlumniSend send : sends) {
+      if (send != null) {
+        sentKeys.add(AlumniMonthAdapter.key(send.memberId, send.kind));
+      }
+    }
+    int month = Calendar.getInstance().get(Calendar.MONTH) + 1;
+    fillAdapter.submitFillIn(
+      people,
+      sentKeys,
+      Prefs.alumniCaptionBag(requireContext()),
+      Prefs.alumniAddresses(requireContext()),
+      month,
+      getString(R.string.alumni_section_fill),
+      getString(R.string.alumni_section_fill_sub));
+    boolean empty = people.isEmpty();
+    binding.empty.setText(searching() ? R.string.search_empty : R.string.empty_fill_in_desk);
+    binding.empty.setVisibility(empty ? View.VISIBLE : View.GONE);
+    binding.captionsToggle.setVisibility(View.VISIBLE);
+    binding.alumniActions.setVisibility(View.VISIBLE);
+    binding.fab.setVisibility(View.VISIBLE);
+    binding.fab.setContentDescription(getString(R.string.add_alumni));
+    binding.btnCopyBirthdays.setVisibility(View.GONE);
+  }
+
+  private void sendFill(Member member, String caption, boolean openChat) {
+    WhatsAppRouter.copyToClipboard(requireContext(), caption);
+    AppExecutors.disk().execute(() ->
+      ScheduleCoordinator.markAlumniIntroduced(requireContext().getApplicationContext(), member.id));
+    boolean ok = true;
+    if (openChat) {
+      ok = WhatsAppRouter.openChat(requireContext(), member.phone, caption);
+    }
+    Toast.makeText(
+      requireContext(),
+      openChat
+        ? (ok ? R.string.alumni_copied_chat : R.string.whatsapp_missing)
+        : R.string.alumni_copied_dm,
+      Toast.LENGTH_LONG)
+      .show();
+  }
+
+  private void markFill(Member member, String kind, boolean sent) {
+    Context app = requireContext().getApplicationContext();
+    AppExecutors.disk().execute(() -> {
+      if (sent) {
+        ScheduleCoordinator.markAlumniSent(app, member.id, kind);
+      } else {
+        ScheduleCoordinator.unmarkAlumniSent(app, member.id, kind);
+      }
+      AppExecutors.main(() -> {
+        if (!isAdded()) {
+          return;
+        }
+        Toast.makeText(
+          requireContext(),
+          sent ? R.string.alumni_message_sent : R.string.alumni_message_undone,
+          Toast.LENGTH_SHORT)
+          .show();
+      });
+    });
+  }
+
+  private void parkFillNotOnWhatsApp(Member member) {
+    if (member == null) {
+      return;
+    }
+    member.notOnWhatsApp = true;
+    Context app = requireContext().getApplicationContext();
+    AppExecutors.disk().execute(() -> {
+      AppDatabase.get(app).memberDao().update(member);
+      ScheduleCoordinator.cancelMemberTasks(app, member.id);
+      ScheduleCoordinator.bootstrap(app);
+    });
+    Toast.makeText(requireContext(), R.string.alumni_moved_no_whatsapp, Toast.LENGTH_SHORT).show();
   }
 
   private void showPersonOptions(Member member) {

@@ -47,6 +47,20 @@ public final class AlumniMonth {
     return out;
   }
 
+  /** Group numbers still missing a name or birthday. HNM plus a details ask. */
+  public static List<Member> fillInPeople(List<Member> all) {
+    List<Member> out = new ArrayList<>();
+    if (all == null) {
+      return out;
+    }
+    for (Member member : all) {
+      if (AlumniDesk.fillInQueue(member) && AlumniDesk.canWhatsApp(member)) {
+        out.add(member);
+      }
+    }
+    return out;
+  }
+
   public static List<Member> wavePeople(List<Member> all, int month1to12) {
     List<Member> out = new ArrayList<>();
     if (all == null) {
@@ -90,9 +104,21 @@ public final class AlumniMonth {
   /** People still owed at least one DM this month. */
   public static int peopleLeft(
     List<Member> birthday, List<Member> wave, List<AlumniSend> sends) {
+    return peopleLeft(birthday, wave, null, sends);
+  }
+
+  public static int peopleLeft(
+    List<Member> birthday, List<Member> wave, List<Member> fillIn, List<AlumniSend> sends) {
     int n = 0;
     if (birthday != null) {
       for (Member member : birthday) {
+        if (owesBirthday(member, sends)) {
+          n++;
+        }
+      }
+    }
+    if (fillIn != null) {
+      for (Member member : fillIn) {
         if (owesBirthday(member, sends)) {
           n++;
         }

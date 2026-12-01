@@ -99,7 +99,7 @@ public class AlumniMonthFragment extends Fragment {
         intent.putExtra(ExtraKeys.MEMBER_ID, member.id);
         String key = AlumniTemplates.INFO;
         if (AlumniSend.DETAILS.equals(kind)) {
-          key = AlumniTemplates.DETAILS;
+          key = AlumniDesk.hasUsableName(member) ? AlumniTemplates.DETAILS : AlumniTemplates.FILL;
         } else if (AlumniSend.HNM.equals(kind)) {
           key = AlumniTemplates.HNM;
         }
@@ -115,6 +115,11 @@ public class AlumniMonthFragment extends Fragment {
       @Override
       public void onCopyInfo(Member member) {
         copyFlyerInfo(member);
+      }
+
+      @Override
+      public void onOpenPerson(Member member) {
+        MemberEditActivity.open(requireContext(), member, false);
       }
     });
     deskListener = new TaskAdapter.Listener() {

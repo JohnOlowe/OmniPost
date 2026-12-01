@@ -43,6 +43,9 @@
   <string name="alumni_section_nags_sub">Ask for a birthday picture. Write the flyer caption the way you do in Fellowship. DMs below stay copy-ready.</string>
   <string name="alumni_section_wave">New month wave</string>
   <string name="alumni_section_wave_sub">Half of alumni, not previous pastors, not this month’s birthday people</string>
+  <string name="alumni_section_fill">Fill in — group numbers</string>
+  <string name="alumni_section_fill_sub">Own Happy New Month plus ask for name, birthday, and a picture. Copy, WhatsApp, I’ve sent. Tap the name to save what they reply.</string>
+  <string name="empty_fill_in_desk">Import the group CSV, then copy Happy New Month and the details ask to each number. Tap the name to fill what they send.</string>
   <string name="alumni_honorific">Title (blank = Mr / Ma)</string>
   <string name="alumni_caption_hnm_person">This person’s Happy New Month (blank = general)</string>
   <string name="alumni_caption_details_person">This person’s details ask (blank = general)</string>

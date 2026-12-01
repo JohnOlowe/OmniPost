@@ -20,12 +20,13 @@ public final class AlumniTemplates {
   public static final String HNM_B = "hnm_b";
   public static final String HNM_C = "hnm_c";
   public static final String DETAILS = "details";
+  public static final String FILL = "fill";
   public static final String PHOTO = "photo";
   public static final String GROUP = "group";
   public static final String INFO = "info";
 
   public static final String[] KEYS = {
-    OFFICER, ROLE, MALE_TITLE, FEMALE_TITLE, INTRO, HNM, HNM_B, HNM_C, DETAILS, PHOTO, GROUP, INFO
+    OFFICER, ROLE, MALE_TITLE, FEMALE_TITLE, INTRO, HNM, HNM_B, HNM_C, DETAILS, FILL, PHOTO, GROUP, INFO
   };
 
   private AlumniTemplates() {}
@@ -58,6 +59,9 @@ public final class AlumniTemplates {
     if (DETAILS.equals(key)) {
       return "Ask for details";
     }
+    if (FILL.equals(key)) {
+      return "Ask Fill in";
+    }
     if (PHOTO.equals(key)) {
       return "Picture reminder";
     }
@@ -79,6 +83,9 @@ public final class AlumniTemplates {
     }
     if (DETAILS.equals(key)) {
       return "Second message: picture, birth date, how they want the name written.";
+    }
+    if (FILL.equals(key)) {
+      return "Sent to group numbers still missing a name or birthday. Copy, open WhatsApp, mark I've sent.";
     }
     if (PHOTO.equals(key)) {
       return "Follow-up if they have not sent a picture yet.";
@@ -136,6 +143,12 @@ public final class AlumniTemplates {
       return "Good day {who},\n\n"
         + "We would love to celebrate you specially in the alumni family as we always do. Kindly send me a lovely picture of yourself at your convenience, and do confirm your birth date and how you would like your name written.\n\n"
         + "The Lord bless you and give you a beautiful {month}. ❤️";
+    }
+    if (FILL.equals(key)) {
+      return "Good day {who},\n\n"
+        + "I am writing from the FSFUI Alumni group. Your number is on the desk, but I do not yet have your name and details.\n\n"
+        + "Kindly send your full name (how you would like it written), your birth date, and a lovely picture of yourself when you can.\n\n"
+        + "The Lord bless you. ❤️";
     }
     if (PHOTO.equals(key)) {
       return "Good day {who}, just a gentle reminder about the picture for your birthday celebration. 🙏🏽\n\n"

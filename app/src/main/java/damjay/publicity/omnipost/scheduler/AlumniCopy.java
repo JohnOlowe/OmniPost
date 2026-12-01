@@ -138,6 +138,9 @@ public final class AlumniCopy {
 
   public static int variant(Member member) {
     String name = member == null || member.name == null ? "" : member.name.trim().toLowerCase(Locale.US);
+    if (name.isEmpty() && member != null && member.phone != null) {
+      name = member.phone.trim();
+    }
     return Math.abs(name.hashCode()) % 3;
   }
 
@@ -229,7 +232,9 @@ public final class AlumniCopy {
     List<AlumniAddress> addresses) {
     String template = member != null && member.captionDetails != null && !member.captionDetails.trim().isEmpty()
       ? member.captionDetails
-      : AlumniTemplates.pick(bag, AlumniTemplates.DETAILS);
+      : AlumniTemplates.pick(
+        bag,
+        AlumniDesk.hasUsableName(member) ? AlumniTemplates.DETAILS : AlumniTemplates.FILL);
     return AlumniTemplates.fill(template, member, month1to12, now, bag, addresses);
   }
 

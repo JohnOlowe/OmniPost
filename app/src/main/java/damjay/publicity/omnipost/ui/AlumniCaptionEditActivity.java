@@ -12,6 +12,7 @@ import damjay.publicity.omnipost.R;
 import damjay.publicity.omnipost.data.AppDatabase;
 import damjay.publicity.omnipost.data.entity.Member;
 import damjay.publicity.omnipost.scheduler.AlumniAddress;
+import damjay.publicity.omnipost.scheduler.AlumniDesk;
 import damjay.publicity.omnipost.scheduler.AlumniTemplates;
 import damjay.publicity.omnipost.scheduler.CaptionVars;
 import damjay.publicity.omnipost.share.WhatsAppPreview;
@@ -86,7 +87,7 @@ public class AlumniCaptionEditActivity extends AppCompatActivity {
           return;
         }
         person = found;
-        heading.setText(getString(personHeading(), found.name));
+        heading.setText(getString(personHeading(), AlumniDesk.cardName(found)));
         findViewById(R.id.btn_reset).setContentDescription(getString(R.string.alumni_use_general));
         ((com.google.android.material.button.MaterialButton) findViewById(R.id.btn_reset))
           .setText(R.string.alumni_use_general);
@@ -102,7 +103,7 @@ public class AlumniCaptionEditActivity extends AppCompatActivity {
   }
 
   private int personHeading() {
-    if (AlumniTemplates.DETAILS.equals(key)) {
+    if (AlumniTemplates.DETAILS.equals(key) || AlumniTemplates.FILL.equals(key)) {
       return R.string.alumni_person_details;
     }
     if (AlumniTemplates.INFO.equals(key)) {
@@ -115,7 +116,7 @@ public class AlumniCaptionEditActivity extends AppCompatActivity {
     if (member == null) {
       return "";
     }
-    if (AlumniTemplates.DETAILS.equals(key)) {
+    if (AlumniTemplates.DETAILS.equals(key) || AlumniTemplates.FILL.equals(key)) {
       return member.captionDetails;
     }
     if (AlumniTemplates.INFO.equals(key)) {
@@ -125,7 +126,7 @@ public class AlumniCaptionEditActivity extends AppCompatActivity {
   }
 
   private void applyPersonTemplate(Member member, String value) {
-    if (AlumniTemplates.DETAILS.equals(key)) {
+    if (AlumniTemplates.DETAILS.equals(key) || AlumniTemplates.FILL.equals(key)) {
       member.captionDetails = value;
     } else if (AlumniTemplates.INFO.equals(key)) {
       member.captionInfo = value;
@@ -138,6 +139,9 @@ public class AlumniCaptionEditActivity extends AppCompatActivity {
     Map<String, String> bag = Prefs.alumniCaptionBag(this);
     if (AlumniTemplates.DETAILS.equals(key)) {
       return AlumniTemplates.pick(bag, AlumniTemplates.DETAILS);
+    }
+    if (AlumniTemplates.FILL.equals(key)) {
+      return AlumniTemplates.pick(bag, AlumniTemplates.FILL);
     }
     if (AlumniTemplates.INFO.equals(key)) {
       return AlumniTemplates.pick(bag, AlumniTemplates.INFO);

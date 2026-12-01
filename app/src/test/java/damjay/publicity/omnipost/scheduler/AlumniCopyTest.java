@@ -39,6 +39,46 @@ public class AlumniCopyTest {
   }
 
   @Test
+  public void fillInPeopleGetHnmAndANameAsk() {
+    Member stub = new Member();
+    stub.kind = Member.KIND_ALUMNI;
+    stub.phone = "2348123456789";
+    stub.inGroup = true;
+    Calendar oct = cal(2026, Calendar.OCTOBER, 1);
+    assertTrue(AlumniDesk.needsDetails(stub));
+    String hnm = AlumniCopy.hnm(stub, 10, oct, null);
+    String details = AlumniCopy.details(stub, 10, oct, null);
+    assertTrue(hnm.contains("Happy New Month"));
+    assertTrue(hnm.contains("friend"));
+    assertFalse(hnm.toLowerCase().contains("full name"));
+    assertTrue(details.toLowerCase().contains("full name"));
+    assertTrue(details.toLowerCase().contains("birth date"));
+    assertTrue(details.contains("Alumni group") || details.contains("alumni group"));
+    boolean listed = false;
+    for (String key : AlumniTemplates.KEYS) {
+      if (AlumniTemplates.FILL.equals(key)) {
+        listed = true;
+        break;
+      }
+    }
+    assertTrue(listed);
+    assertTrue(AlumniTemplates.fallback(AlumniTemplates.FILL).toLowerCase().contains("full name"));
+  }
+
+  @Test
+  public void fillInWithANameAsksBirthdayPictureAndHowToWrite() {
+    Member named = person("Campus Ada", Member.GENDER_FEMALE, 0, 0);
+    named.inGroup = true;
+    Calendar oct = cal(2026, Calendar.OCTOBER, 1);
+    String details = AlumniCopy.details(named, 10, oct, null);
+    assertTrue(details.contains("Ma Campus Ada"));
+    assertTrue(details.toLowerCase().contains("picture"));
+    assertTrue(details.toLowerCase().contains("birth date")
+      || details.toLowerCase().contains("name written"));
+    assertFalse(details.contains("I do not yet have your name"));
+  }
+
+  @Test
   public void previousPastorsSkipHnmKeepDetails() {
     Member pastor = person("Pastor Ada", Member.GENDER_FEMALE, 10, 2);
     pastor.desk = Member.DESK_PASTOR;
