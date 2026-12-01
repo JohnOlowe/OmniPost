@@ -7,6 +7,7 @@ import static org.junit.Assert.assertTrue;
 import damjay.publicity.omnipost.data.entity.AlumniSend;
 import damjay.publicity.omnipost.data.entity.Member;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.List;
 import java.util.TimeZone;
@@ -191,6 +192,26 @@ public class AlumniMonthTest {
   }
 
   @Test
+  public void nextAndLastMonthBirthdaysWaitSoTheWaveIsNotConsecutive() {
+    int october = 10;
+    int want = AlumniDesk.monthWave(october);
+    Member nextMonth = namedWave("Next", want, 11);
+    nextMonth.id = 71;
+    Member lastMonth = namedWave("Last", want, 9);
+    lastMonth.id = 72;
+    Member far = namedWave("Far", want, 4);
+    far.id = 73;
+    List<Member> all = Arrays.asList(nextMonth, lastMonth, far);
+    List<Member> wave = AlumniMonth.wavePeople(all, october);
+    assertFalse(AlumniDesk.inWave(nextMonth, october));
+    assertFalse(AlumniDesk.inWave(lastMonth, october));
+    assertTrue(AlumniDesk.inWave(far, october));
+    assertFalse(contains(wave, nextMonth.id));
+    assertFalse(contains(wave, lastMonth.id));
+    assertTrue(contains(wave, far.id));
+  }
+
+  @Test
   public void thisMonthSkipsNumbersNotOnWhatsApp() {
     Member numbered = alumni("Ada Okafor", 10);
     numbered.id = 41;
@@ -214,6 +235,16 @@ public class AlumniMonthTest {
     for (Member member : wave) {
       assertTrue(AlumniDesk.canWhatsApp(member));
     }
+  }
+
+  private static Member namedWave(String prefix, int wantWave, int month) {
+    for (int i = 0; i < 80; i++) {
+      Member member = alumni(prefix + " " + i, month);
+      if (AlumniDesk.personWave(member) == wantWave) {
+        return member;
+      }
+    }
+    throw new AssertionError("no name in wave " + wantWave);
   }
 
   private static Member alumni(String name, int month) {

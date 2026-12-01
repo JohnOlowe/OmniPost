@@ -142,6 +142,14 @@ public class AlumniDeskTest {
   }
 
   @Test
+  public void inGroupShowsOnTheRosterLine() {
+    Member member = alumni("Ada", 10, 2);
+    member.phone = "08031234567";
+    member.inGroup = true;
+    assertTrue(AlumniDesk.rosterLine(member, 4).contains("in group"));
+  }
+
+  @Test
   public void previousPastorsSkipTheWaveKeepBirthdayLine() {
     Member pastor = alumni("Pastor Ada", 10, 2);
     pastor.desk = Member.DESK_PASTOR;

@@ -446,7 +446,8 @@ public class AlumniMonthFragment extends Fragment {
       if (member == null
           || seen.contains(member.id)
           || !Member.isAlumni(member)
-          || !AlumniDesk.canWhatsApp(member)) {
+          || !AlumniDesk.canWhatsApp(member)
+          || AlumniDesk.needsDetails(member)) {
         continue;
       }
       if (BirthdayHorizon.nameMatches(member, query)) {

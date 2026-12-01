@@ -97,6 +97,9 @@ public class Member {
   /** True when the number exists but is not on WhatsApp. Own People tab; off This month. */
   public boolean notOnWhatsApp;
 
+  /** True when this WhatsApp number is in the FSFUI Alumni group. */
+  public boolean inGroup;
+
   public static boolean isAlumni(Member member) {
     return member != null && KIND_ALUMNI.equals(member.kind);
   }

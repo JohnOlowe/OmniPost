@@ -94,6 +94,17 @@ public final class BirthdayHorizon {
       boolean pastorsTab,
       boolean noNumberTab,
       boolean noWhatsAppTab) {
+    return searchHits(all, query, alumniHome, pastorsTab, noNumberTab, noWhatsAppTab, false);
+  }
+
+  public static List<Member> searchHits(
+      List<Member> all,
+      String query,
+      boolean alumniHome,
+      boolean pastorsTab,
+      boolean noNumberTab,
+      boolean noWhatsAppTab,
+      boolean fillInTab) {
     List<Member> hits = new ArrayList<>();
     if (all == null) {
       return hits;
@@ -102,7 +113,7 @@ public final class BirthdayHorizon {
       if (member == null || !nameMatches(member, query)) {
         continue;
       }
-      if (!onPeopleTab(member, alumniHome, pastorsTab, noNumberTab, noWhatsAppTab)) {
+      if (!onPeopleTab(member, alumniHome, pastorsTab, noNumberTab, noWhatsAppTab, fillInTab)) {
         continue;
       }
       hits.add(member);
@@ -125,6 +136,16 @@ public final class BirthdayHorizon {
       boolean pastorsTab,
       boolean noNumberTab,
       boolean noWhatsAppTab) {
+    return onPeopleTab(member, alumniHome, pastorsTab, noNumberTab, noWhatsAppTab, false);
+  }
+
+  public static boolean onPeopleTab(
+      Member member,
+      boolean alumniHome,
+      boolean pastorsTab,
+      boolean noNumberTab,
+      boolean noWhatsAppTab,
+      boolean fillInTab) {
     if (member == null) {
       return false;
     }
@@ -147,8 +168,14 @@ public final class BirthdayHorizon {
     if (member.notOnWhatsApp) {
       return false;
     }
+    if (fillInTab) {
+      return AlumniDesk.fillInQueue(member);
+    }
     if (pastorsTab) {
       return Member.isPastor(member);
+    }
+    if (AlumniDesk.fillInQueue(member)) {
+      return false;
     }
     return !Member.isPastor(member);
   }

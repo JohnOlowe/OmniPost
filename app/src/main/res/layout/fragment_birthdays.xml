@@ -189,6 +189,19 @@
               android:textSize="12sp"/>
 
             <com.google.android.material.button.MaterialButton
+              android:id="@+id/btn_import_group"
+              style="@style/Widget.Material3.Button.TextButton"
+              android:layout_width="wrap_content"
+              android:layout_height="36dp"
+              android:insetTop="0dp"
+              android:insetBottom="0dp"
+              android:minHeight="36dp"
+              android:minWidth="0dp"
+              android:text="@string/alumni_group_import"
+              android:textColor="@color/gold"
+              android:textSize="12sp"/>
+
+            <com.google.android.material.button.MaterialButton
               android:id="@+id/btn_pair_alumni"
               style="@style/Widget.Material3.Button.TextButton"
               android:layout_width="wrap_content"

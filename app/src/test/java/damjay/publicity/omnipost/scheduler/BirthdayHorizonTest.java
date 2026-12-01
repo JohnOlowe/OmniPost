@@ -150,6 +150,16 @@ public class BirthdayHorizonTest {
     List<Member> memberHits = BirthdayHorizon.searchHits(all, "Ada", false, false);
     assertEquals(1, memberHits.size());
     assertEquals("Ada Fellow", memberHits.get(0).name);
+    Member stub = person("", 0, 0);
+    stub.kind = Member.KIND_ALUMNI;
+    stub.phone = "2348088888888";
+    stub.inGroup = true;
+    List<Member> withStub = Arrays.asList(alum, pastor, none, noWa, fellow, stub);
+    assertTrue(BirthdayHorizon.searchHits(withStub, "808", true, false, false, false).isEmpty());
+    List<Member> fillIn = BirthdayHorizon.searchHits(
+      withStub, "808", true, false, false, false, true);
+    assertEquals(1, fillIn.size());
+    assertEquals(stub.phone, fillIn.get(0).phone);
   }
 
   @Test

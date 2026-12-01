@@ -8,7 +8,10 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-/** Who gets DMs this month: birthday people (always) plus half the rest. */
+/**
+ * Who gets DMs this month: birthday people first, then the other half.
+ * Next-month (and last-month) celebrants wait so two months in a row is rare.
+ */
 public final class AlumniMonth {
   private AlumniMonth() {}
 
@@ -36,6 +39,7 @@ public final class AlumniMonth {
     for (Member member : all) {
       if (Member.isAlumni(member)
           && AlumniDesk.canWhatsApp(member)
+          && AlumniDesk.hasUsableName(member)
           && member.birthMonth == month1to12) {
         out.add(member);
       }

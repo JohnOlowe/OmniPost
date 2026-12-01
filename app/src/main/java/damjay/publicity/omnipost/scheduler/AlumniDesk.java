@@ -30,6 +30,60 @@ public final class AlumniDesk {
     return member != null && hasPhone(member) && !member.notOnWhatsApp;
   }
 
+  public static boolean hasLetter(String value) {
+    if (value == null) {
+      return false;
+    }
+    for (int i = 0; i < value.length(); i++) {
+      if (Character.isLetter(value.charAt(i))) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  public static boolean hasUsableName(Member member) {
+    return member != null
+      && (hasLetter(member.name) || hasLetter(member.firstName) || hasLetter(member.lastName));
+  }
+
+  /** Name for cards. Phone if we still need them to send first/last and a birthday. */
+  public static String cardName(Member member) {
+    if (member == null) {
+      return "";
+    }
+    if (hasLetter(member.name)) {
+      return member.name.trim();
+    }
+    String first = member.firstName == null ? "" : member.firstName.trim();
+    String last = member.lastName == null ? "" : member.lastName.trim();
+    String both = (first + " " + last).trim();
+    if (hasLetter(both)) {
+      return both;
+    }
+    String phone = displayPhone(member.phone);
+    return phone.isEmpty() ? "Needs details" : phone;
+  }
+
+  /**
+   * Group import stubs, and anyone still missing a name or birthday. They
+   * sit on Fill in until you save what they sent.
+   */
+  public static boolean needsDetails(Member member) {
+    if (!Member.isAlumni(member) || Member.isPastor(member)) {
+      return false;
+    }
+    if (!hasPhone(member) || member.notOnWhatsApp) {
+      return false;
+    }
+    return !hasUsableName(member) || member.birthMonth < 1 || member.birthDay < 1;
+  }
+
+  /** Fill-in tab: in the group, and still missing a name or birthday. */
+  public static boolean fillInQueue(Member member) {
+    return member != null && member.inGroup && needsDetails(member);
+  }
+
   public static String digits(String phone) {
     if (phone == null) {
       return "";
@@ -167,11 +221,34 @@ public final class AlumniDesk {
     return name.hashCode() & 1;
   }
 
+  public static int nextMonth(int month1to12) {
+    int month = month1to12 < 1 ? 1 : month1to12 > 12 ? 12 : month1to12;
+    return month == 12 ? 1 : month + 1;
+  }
+
+  public static int prevMonth(int month1to12) {
+    int month = month1to12 < 1 ? 1 : month1to12 > 12 ? 12 : month1to12;
+    return month == 1 ? 12 : month - 1;
+  }
+
+  /**
+   * Hash half of the desk, minus this month's celebrants (they already got
+   * chosen) and people whose birthday is last or next month — they were just
+   * reached, or they will be next month.
+   */
   public static boolean inWave(Member member, int month1to12) {
-    return Member.isAlumni(member)
-        && !Member.isPastor(member)
-        && canWhatsApp(member)
-        && personWave(member) == monthWave(month1to12);
+    if (!Member.isAlumni(member)
+        || Member.isPastor(member)
+        || !canWhatsApp(member)
+        || needsDetails(member)
+        || personWave(member) != monthWave(month1to12)) {
+      return false;
+    }
+    int birth = member.birthMonth;
+    if (birth == month1to12) {
+      return false;
+    }
+    return birth != nextMonth(month1to12) && birth != prevMonth(month1to12);
   }
 
   public static int photoSpinnerIndex(Member member) {
@@ -381,6 +458,9 @@ public final class AlumniDesk {
     }
     if (Member.isAlumni(member) && member.birthMonth == month1to12) {
       appendDot(out, "birthday month");
+    }
+    if (member.inGroup) {
+      appendDot(out, "in group");
     }
     if (Member.isPastor(member)) {
       appendDot(out, "pastor");

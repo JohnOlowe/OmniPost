@@ -14,6 +14,8 @@ import android.text.TextWatcher;
 import android.widget.ArrayAdapter;
 import android.widget.CheckBox;
 import android.widget.CompoundButton;
+import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.Spinner;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
@@ -71,13 +73,15 @@ public class BirthdaysFragment extends Fragment {
   private static final int TAB_MEMBERS = 0;
   private static final int TAB_ALUMNI = 1;
   private static final int TAB_PASTORS = 2;
-  private static final int TAB_NO_NUMBER = 3;
-  private static final int TAB_NO_WHATSAPP = 4;
-  private static final int TAB_PAIR = 5;
+  private static final int TAB_FILL_IN = 3;
+  private static final int TAB_NO_NUMBER = 4;
+  private static final int TAB_NO_WHATSAPP = 5;
+  private static final int TAB_PAIR = 6;
 
   private final Map<Integer, List<BirthdayHorizon.Section>> memberByHorizon = new HashMap<>();
   private final Map<Integer, List<BirthdayHorizon.Section>> alumniByHorizon = new HashMap<>();
   private final Map<Integer, List<BirthdayHorizon.Section>> pastorByHorizon = new HashMap<>();
+  private final Map<Integer, List<BirthdayHorizon.Section>> fillInByHorizon = new HashMap<>();
   private final Map<Integer, List<BirthdayHorizon.Section>> noNumberByHorizon = new HashMap<>();
   private final Map<Integer, List<BirthdayHorizon.Section>> noWhatsAppByHorizon = new HashMap<>();
   private int tab = TAB_MEMBERS;
@@ -86,12 +90,15 @@ public class BirthdaysFragment extends Fragment {
   private int memberCount;
   private int alumniCount;
   private int pastorCount;
+  private int fillInCount;
   private int noNumberCount;
   private int noWhatsAppCount;
   private boolean ignoreChip;
   private String query = "";
   private final ActivityResultLauncher<String[]> sheetLauncher =
     registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::onSheetPicked);
+  private final ActivityResultLauncher<String[]> groupLauncher =
+    registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::onGroupPicked);
 
   @Nullable
   @Override
@@ -116,7 +123,7 @@ public class BirthdaysFragment extends Fragment {
       public void onDelete(Member member) {
         new MaterialAlertDialogBuilder(requireContext())
           .setTitle(R.string.delete_member_title)
-          .setMessage(getString(R.string.delete_member_body, member.name))
+          .setMessage(getString(R.string.delete_member_body, AlumniDesk.cardName(member)))
           .setPositiveButton(R.string.delete, (d, w) -> {
             Context app = requireContext().getApplicationContext();
             AppExecutors.disk().execute(() -> {
@@ -150,6 +157,7 @@ public class BirthdaysFragment extends Fragment {
     if (alumniHome) {
       binding.tabs.addTab(binding.tabs.newTab().setText(R.string.tab_alumni));
       binding.tabs.addTab(binding.tabs.newTab().setText(R.string.tab_pastors));
+      binding.tabs.addTab(binding.tabs.newTab().setText(R.string.tab_fill_in));
       binding.tabs.addTab(binding.tabs.newTab().setText(R.string.tab_no_number));
       binding.tabs.addTab(binding.tabs.newTab().setText(R.string.tab_no_whatsapp));
       binding.tabs.addTab(binding.tabs.newTab().setText(R.string.alumni_pair));
@@ -207,6 +215,7 @@ public class BirthdaysFragment extends Fragment {
         }))
         .setNegativeButton(android.R.string.cancel, null)
         .show());
+    binding.btnImportGroup.setOnClickListener(v -> showGroupImport());
     binding.btnPairAlumni.setOnClickListener(v ->
       startActivity(new Intent(requireContext(), AlumniMatchActivity.class)));
     binding.btnSaveAlumni.setOnClickListener(v -> saveAlumniContacts());
@@ -240,12 +249,15 @@ public class BirthdaysFragment extends Fragment {
       return TAB_PASTORS;
     }
     if (position == 2) {
-      return TAB_NO_NUMBER;
+      return TAB_FILL_IN;
     }
     if (position == 3) {
-      return TAB_NO_WHATSAPP;
+      return TAB_NO_NUMBER;
     }
     if (position == 4) {
+      return TAB_NO_WHATSAPP;
+    }
+    if (position == 5) {
       return TAB_PAIR;
     }
     return TAB_ALUMNI;
@@ -277,14 +289,15 @@ public class BirthdaysFragment extends Fragment {
   }
 
   private void paintPairCount() {
-    if (!alumniHome || binding == null || binding.tabs.getTabCount() < 5) {
+    if (!alumniHome || binding == null || binding.tabs.getTabCount() < 6) {
       return;
     }
     setTabTitle(0, alumniCount, R.string.tab_alumni, R.string.tab_alumni_count);
     setTabTitle(1, pastorCount, R.string.tab_pastors, R.string.tab_pastors_count);
-    setTabTitle(2, noNumberCount, R.string.tab_no_number, R.string.tab_no_number_count);
-    setTabTitle(3, noWhatsAppCount, R.string.tab_no_whatsapp, R.string.tab_no_whatsapp_count);
-    TabLayout.Tab pair = binding.tabs.getTabAt(4);
+    setTabTitle(2, fillInCount, R.string.tab_fill_in, R.string.tab_fill_in_count);
+    setTabTitle(3, noNumberCount, R.string.tab_no_number, R.string.tab_no_number_count);
+    setTabTitle(4, noWhatsAppCount, R.string.tab_no_whatsapp, R.string.tab_no_whatsapp_count);
+    TabLayout.Tab pair = binding.tabs.getTabAt(5);
     if (pair == null) {
       return;
     }
@@ -330,7 +343,11 @@ public class BirthdaysFragment extends Fragment {
   }
 
   private void syncHorizonChip() {
-    if (binding == null || tab == TAB_PAIR || tab == TAB_NO_NUMBER || tab == TAB_NO_WHATSAPP) {
+    if (binding == null
+        || tab == TAB_PAIR
+        || tab == TAB_NO_NUMBER
+        || tab == TAB_NO_WHATSAPP
+        || tab == TAB_FILL_IN) {
       return;
     }
     int horizon = tab == TAB_MEMBERS ? memberHorizon : alumniHorizon;
@@ -372,16 +389,19 @@ public class BirthdaysFragment extends Fragment {
     List<Member> members = new ArrayList<>();
     List<Member> alumni = new ArrayList<>();
     List<Member> pastors = new ArrayList<>();
+    List<Member> fillIn = new ArrayList<>();
     List<Member> noNumber = new ArrayList<>();
     List<Member> noWhatsApp = new ArrayList<>();
     for (Member member : all) {
-      if (BirthdayHorizon.onPeopleTab(member, true, false, true, false)) {
+      if (BirthdayHorizon.onPeopleTab(member, true, false, true, false, false)) {
         noNumber.add(member);
-      } else if (BirthdayHorizon.onPeopleTab(member, true, false, false, true)) {
+      } else if (BirthdayHorizon.onPeopleTab(member, true, false, false, true, false)) {
         noWhatsApp.add(member);
-      } else if (BirthdayHorizon.onPeopleTab(member, true, true, false, false)) {
+      } else if (BirthdayHorizon.onPeopleTab(member, true, true, false, false, false)) {
         pastors.add(member);
-      } else if (BirthdayHorizon.onPeopleTab(member, true, false, false, false)) {
+      } else if (BirthdayHorizon.onPeopleTab(member, true, false, false, false, true)) {
+        fillIn.add(member);
+      } else if (BirthdayHorizon.onPeopleTab(member, true, false, false, false, false)) {
         alumni.add(member);
       } else {
         members.add(member);
@@ -390,18 +410,21 @@ public class BirthdaysFragment extends Fragment {
     memberCount = members.size();
     alumniCount = alumni.size();
     pastorCount = pastors.size();
+    fillInCount = fillIn.size();
     noNumberCount = noNumber.size();
     noWhatsAppCount = noWhatsApp.size();
     Calendar now = Calendar.getInstance();
     memberByHorizon.clear();
     alumniByHorizon.clear();
     pastorByHorizon.clear();
+    fillInByHorizon.clear();
     noNumberByHorizon.clear();
     noWhatsAppByHorizon.clear();
     for (int horizon : BirthdayHorizon.HORIZONS) {
       memberByHorizon.put(horizon, BirthdayHorizon.group(members, now, horizon));
       alumniByHorizon.put(horizon, BirthdayHorizon.group(alumni, now, horizon));
       pastorByHorizon.put(horizon, BirthdayHorizon.group(pastors, now, horizon));
+      fillInByHorizon.put(horizon, BirthdayHorizon.group(fillIn, now, BirthdayHorizon.ALL));
       noNumberByHorizon.put(horizon, BirthdayHorizon.group(noNumber, now, BirthdayHorizon.ALL));
       noWhatsAppByHorizon.put(horizon, BirthdayHorizon.group(noWhatsApp, now, BirthdayHorizon.ALL));
     }
@@ -413,7 +436,13 @@ public class BirthdaysFragment extends Fragment {
   private List<BirthdayHorizon.Section> currentSections() {
     if (searching()) {
       List<Member> hits = BirthdayHorizon.searchHits(
-        all, query, alumniHome, tab == TAB_PASTORS, tab == TAB_NO_NUMBER, tab == TAB_NO_WHATSAPP);
+        all,
+        query,
+        alumniHome,
+        tab == TAB_PASTORS,
+        tab == TAB_NO_NUMBER,
+        tab == TAB_NO_WHATSAPP,
+        tab == TAB_FILL_IN);
       return BirthdayHorizon.group(hits, Calendar.getInstance(), BirthdayHorizon.ALL);
     }
     Map<Integer, List<BirthdayHorizon.Section>> byHorizon = memberByHorizon;
@@ -421,6 +450,8 @@ public class BirthdaysFragment extends Fragment {
       byHorizon = alumniByHorizon;
     } else if (tab == TAB_PASTORS) {
       byHorizon = pastorByHorizon;
+    } else if (tab == TAB_FILL_IN) {
+      byHorizon = fillInByHorizon;
     } else if (tab == TAB_NO_NUMBER) {
       byHorizon = noNumberByHorizon;
     } else if (tab == TAB_NO_WHATSAPP) {
@@ -468,11 +499,13 @@ public class BirthdaysFragment extends Fragment {
     List<BirthdayHorizon.Section> sections = currentSections();
     String who = tab == TAB_PASTORS
       ? getString(R.string.tab_pastors)
-      : tab == TAB_NO_NUMBER
-        ? getString(R.string.tab_no_number)
-        : tab == TAB_NO_WHATSAPP
-          ? getString(R.string.tab_no_whatsapp)
-          : tab == TAB_ALUMNI ? getString(R.string.tab_alumni) : getString(R.string.tab_members);
+      : tab == TAB_FILL_IN
+        ? getString(R.string.tab_fill_in)
+        : tab == TAB_NO_NUMBER
+          ? getString(R.string.tab_no_number)
+          : tab == TAB_NO_WHATSAPP
+            ? getString(R.string.tab_no_whatsapp)
+            : tab == TAB_ALUMNI ? getString(R.string.tab_alumni) : getString(R.string.tab_members);
     int horizon = tab == TAB_MEMBERS ? memberHorizon : alumniHorizon;
     String heading = getString(R.string.copy_birthday_heading, who, horizonLabel(horizon));
     String text = BirthdayHorizon.copyList(heading, sections);
@@ -499,8 +532,9 @@ public class BirthdaysFragment extends Fragment {
     boolean pairTab = tab == TAB_PAIR;
     boolean noNumberTab = tab == TAB_NO_NUMBER;
     boolean noWhatsAppTab = tab == TAB_NO_WHATSAPP;
+    boolean fillInTab = tab == TAB_FILL_IN;
     boolean alumniDesk = alumniHome;
-    boolean hideHorizon = pairTab || noNumberTab || noWhatsAppTab || searching();
+    boolean hideHorizon = pairTab || noNumberTab || noWhatsAppTab || fillInTab || searching();
     binding.horizon.setVisibility(hideHorizon ? View.GONE : View.VISIBLE);
     binding.btnCopyBirthdays.setVisibility(pairTab ? View.GONE : View.VISIBLE);
     paintPairCount();
@@ -527,7 +561,9 @@ public class BirthdaysFragment extends Fragment {
       ? noWhatsAppCount
       : tab == TAB_NO_NUMBER
         ? noNumberCount
-        : tab == TAB_PASTORS ? pastorCount : tab == TAB_ALUMNI ? alumniCount : memberCount;
+        : tab == TAB_FILL_IN
+          ? fillInCount
+          : tab == TAB_PASTORS ? pastorCount : tab == TAB_ALUMNI ? alumniCount : memberCount;
     boolean empty = sections.isEmpty();
     int emptyText = R.string.empty_birthdays;
     if (searching()) {
@@ -536,6 +572,8 @@ public class BirthdaysFragment extends Fragment {
       emptyText = R.string.empty_alumni;
     } else if (tab == TAB_PASTORS) {
       emptyText = R.string.empty_pastors;
+    } else if (tab == TAB_FILL_IN) {
+      emptyText = R.string.empty_fill_in;
     } else if (tab == TAB_NO_NUMBER) {
       emptyText = R.string.empty_no_number;
     } else if (tab == TAB_NO_WHATSAPP) {
@@ -549,7 +587,10 @@ public class BirthdaysFragment extends Fragment {
     binding.fab.setContentDescription(getString(
       tab == TAB_PASTORS
         ? R.string.add_pastor
-        : tab == TAB_NO_NUMBER || tab == TAB_NO_WHATSAPP || tab == TAB_ALUMNI
+        : tab == TAB_NO_NUMBER
+          || tab == TAB_NO_WHATSAPP
+          || tab == TAB_FILL_IN
+          || tab == TAB_ALUMNI
           ? R.string.add_alumni : R.string.add_member));
   }
 
@@ -751,6 +792,110 @@ public class BirthdaysFragment extends Fragment {
       })
       .setNegativeButton(android.R.string.cancel, null)
       .show();
+  }
+
+  private void showGroupImport() {
+    Context ctx = requireContext();
+    EditText input = new EditText(ctx);
+    input.setMinLines(6);
+    input.setMaxLines(12);
+    input.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+    input.setHint(R.string.alumni_group_import_hint);
+    input.setTextColor(ctx.getResources().getColor(R.color.cream, ctx.getTheme()));
+    input.setHintTextColor(ctx.getResources().getColor(R.color.text_muted, ctx.getTheme()));
+    ClipboardManager clipboard = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+    if (clipboard != null && clipboard.hasPrimaryClip()) {
+      ClipData clip = clipboard.getPrimaryClip();
+      if (clip != null && clip.getItemCount() > 0 && clip.getItemAt(0).getText() != null) {
+        input.setText(clip.getItemAt(0).getText());
+      }
+    }
+    int pad = (int) (16 * ctx.getResources().getDisplayMetrics().density);
+    FrameLayout wrap = new FrameLayout(ctx);
+    wrap.setPadding(pad, pad / 2, pad, 0);
+    wrap.addView(input);
+    new MaterialAlertDialogBuilder(ctx)
+      .setTitle(R.string.alumni_group_import_title)
+      .setMessage(R.string.alumni_group_import_hint)
+      .setView(wrap)
+      .setPositiveButton(R.string.alumni_group_import_paste, (d, w) -> {
+        CharSequence value = input.getText();
+        importGroupText(value == null ? "" : value.toString());
+      })
+      .setNeutralButton(R.string.alumni_group_import_file, (d, w) -> groupLauncher.launch(new String[] {
+        "text/csv", "text/comma-separated-values", "text/plain", "text/*", "*/*"
+      }))
+      .setNegativeButton(android.R.string.cancel, null)
+      .show();
+  }
+
+  private void onGroupPicked(Uri uri) {
+    if (uri == null) {
+      return;
+    }
+    Context app = requireContext().getApplicationContext();
+    AppExecutors.disk().execute(() -> {
+      try (InputStream in = app.getContentResolver().openInputStream(uri)) {
+        if (in == null) {
+          throw new java.io.IOException("group");
+        }
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        byte[] chunk = new byte[4096];
+        int n;
+        int total = 0;
+        while ((n = in.read(chunk)) > 0) {
+          buf.write(chunk, 0, n);
+          total += n;
+          if (total > 2_000_000) {
+            throw new java.io.IOException("group");
+          }
+        }
+        byte[] bytes = buf.toByteArray();
+        if (bytes.length >= 2 && bytes[0] == 'P' && bytes[1] == 'K') {
+          AppExecutors.main(() -> {
+            if (isAdded()) {
+              Toast.makeText(requireContext(), R.string.alumni_import_xlsx, Toast.LENGTH_LONG).show();
+            }
+          });
+          return;
+        }
+        importGroupText(new String(bytes, StandardCharsets.UTF_8));
+      } catch (Exception e) {
+        AppExecutors.main(() -> {
+          if (isAdded()) {
+            Toast.makeText(requireContext(), R.string.alumni_import_failed, Toast.LENGTH_LONG).show();
+          }
+        });
+      }
+    });
+  }
+
+  private void importGroupText(String text) {
+    Context app = requireContext().getApplicationContext();
+    AppExecutors.disk().execute(() -> {
+      ScheduleCoordinator.GroupImport stats = ScheduleCoordinator.importAlumniGroup(app, text);
+      AppExecutors.main(() -> {
+        if (!isAdded()) {
+          return;
+        }
+        if (stats.marked == 0 && stats.added == 0) {
+          Toast.makeText(requireContext(), R.string.alumni_group_import_empty, Toast.LENGTH_LONG)
+            .show();
+          return;
+        }
+        Toast.makeText(
+          requireContext(),
+          getString(R.string.alumni_group_import_ok, stats.marked, stats.added),
+          Toast.LENGTH_LONG)
+          .show();
+        if (stats.added > 0 && binding != null && binding.tabs.getTabCount() > 2) {
+          TabLayout.Tab fill = binding.tabs.getTabAt(2);
+          if (fill != null) {
+            fill.select();
+          }
+        }
+      });
+    });
   }
 
   private void onSheetPicked(Uri uri) {

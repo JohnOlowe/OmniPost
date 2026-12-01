@@ -979,6 +979,98 @@ public final class ScheduleCoordinator {
     return stats;
   }
 
+  public static final class GroupImport {
+    public int marked;
+    public int added;
+    public int skipped;
+  }
+
+  /**
+   * Paste or file of WhatsApp group numbers. Existing alumni get
+   * {@link Member#inGroup}. Unknown numbers become Fill-in cards.
+   */
+  public static GroupImport importAlumniGroup(Context context, String text) {
+    GroupImport stats = new GroupImport();
+    if (context == null) {
+      return stats;
+    }
+    List<AlumniGroup.Hit> hits = AlumniGroup.parse(text);
+    if (hits.isEmpty()) {
+      stats.skipped = 1;
+      return stats;
+    }
+    Context app = context.getApplicationContext();
+    AppDatabase db = AppDatabase.get(app);
+    List<Member> roster = db.memberDao().getAllSync();
+    if (roster == null) {
+      roster = new java.util.ArrayList<>();
+    }
+    java.util.HashSet<String> group = new java.util.HashSet<>();
+    java.util.HashMap<String, String> names = new java.util.HashMap<>();
+    for (AlumniGroup.Hit hit : hits) {
+      if (hit == null || hit.digits == null || hit.digits.isEmpty()) {
+        stats.skipped++;
+        continue;
+      }
+      group.add(hit.digits);
+      if (hit.name != null && !hit.name.isEmpty()) {
+        names.put(hit.digits, hit.name);
+      }
+    }
+    java.util.HashSet<String> matched = new java.util.HashSet<>();
+    for (Member member : roster) {
+      if (!Member.isAlumni(member)) {
+        continue;
+      }
+      String phone = AlumniDesk.whatsAppDigits(member.phone);
+      String original = AlumniDesk.whatsAppDigits(member.originalPhone);
+      boolean in = group.contains(phone) || group.contains(original);
+      if (in) {
+        if (!phone.isEmpty()) {
+          matched.add(phone);
+        }
+        if (!original.isEmpty()) {
+          matched.add(original);
+        }
+        String extra = names.get(phone);
+        if (extra == null) {
+          extra = names.get(original);
+        }
+        if (!AlumniDesk.hasUsableName(member) && extra != null) {
+          AlumniGroup.applyName(member, extra);
+        }
+      }
+      if (member.inGroup != in) {
+        member.inGroup = in;
+        db.memberDao().update(member);
+        if (in) {
+          stats.marked++;
+        }
+      } else if (in) {
+        db.memberDao().update(member);
+        stats.marked++;
+      }
+    }
+    boolean added = false;
+    for (AlumniGroup.Hit hit : hits) {
+      if (hit == null || hit.digits == null || hit.digits.isEmpty()) {
+        continue;
+      }
+      if (matched.contains(hit.digits)) {
+        continue;
+      }
+      Member stub = AlumniGroup.stub(hit);
+      stub.id = db.memberDao().insert(stub);
+      matched.add(hit.digits);
+      stats.added++;
+      added = true;
+    }
+    if (added) {
+      bootstrap(app);
+    }
+    return stats;
+  }
+
   public static void pairAlumni(Context context, AlumniSheet.Row row, long rosterId) {
     if (context == null || row == null || rosterId <= 0L) {
       return;

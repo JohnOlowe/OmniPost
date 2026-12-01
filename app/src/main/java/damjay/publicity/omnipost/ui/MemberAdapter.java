@@ -147,8 +147,11 @@ public class MemberAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
     }
 
     void bind(Member member, Listener listener, boolean savedChip) {
-      binding.name.setText(member.name);
+      binding.name.setText(AlumniDesk.cardName(member));
       String when = DateUtils.monthDayLabel(member.birthMonth, member.birthDay);
+      if (AlumniDesk.needsDetails(member)) {
+        when = binding.getRoot().getContext().getString(R.string.alumni_fill_in_hint);
+      }
       if (AlumniSheet.namesDiffer(member)) {
         String also = binding.getRoot().getContext()
           .getString(R.string.alumni_also_known, AlumniSheet.sheetName(member));

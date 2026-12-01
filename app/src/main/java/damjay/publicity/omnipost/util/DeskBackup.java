@@ -413,6 +413,7 @@ public final class DeskBackup {
       o.put("desk", nz(member.desk));
       o.put("skipCaption", member.skipCaption);
       o.put("contactSaved", member.contactSaved);
+      o.put("inGroup", member.inGroup);
       out.put(o);
     }
     return out;
@@ -547,6 +548,7 @@ public final class DeskBackup {
       member.desk = str(o, "desk");
       member.skipCaption = o.optBoolean("skipCaption", false);
       member.contactSaved = o.optBoolean("contactSaved", false);
+      member.inGroup = o.optBoolean("inGroup", false);
       out.add(member);
     }
   }
