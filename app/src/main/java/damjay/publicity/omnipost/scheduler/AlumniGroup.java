@@ -8,8 +8,9 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * WhatsApp group number dump: match existing alumni, flag who is in the
- * group, and mint cards for numbers the roster does not have yet.
+ * WhatsApp group dump. The usual export is CSV: number, Name, Push Name.
+ * Name is the phone-book contact (empty if they are not saved). Push Name
+ * is whatever they set in WhatsApp. Contact name wins; otherwise push name.
  */
 public final class AlumniGroup {
   private AlumniGroup() {}
@@ -24,15 +25,45 @@ public final class AlumniGroup {
     if (text == null || text.trim().isEmpty()) {
       return new ArrayList<>();
     }
-    String[] lines = text.split("\\r?\\n");
+    String raw = text;
+    if (!raw.isEmpty() && raw.charAt(0) == '\uFEFF') {
+      raw = raw.substring(1);
+    }
+    char delim = AlumniSheet.detectDelim(raw);
+    String[] lines = raw.split("\\r?\\n", -1);
+    int[] cols = null;
+    boolean tabular = false;
     int parsed = 0;
     for (String line : lines) {
       if (line == null) {
         continue;
       }
       String trimmed = line.trim();
-      if (trimmed.isEmpty() || isHeader(trimmed)) {
+      if (trimmed.isEmpty()) {
         continue;
+      }
+      List<String> cells = AlumniSheet.split(trimmed, delim);
+      if (cols == null && looksLikeHeader(cells)) {
+        cols = mapHeader(cells);
+        tabular = true;
+        continue;
+      }
+      if (cols == null) {
+        int[] guessed = defaultMap(cells);
+        if (guessed != null) {
+          cols = guessed;
+          tabular = true;
+        }
+      }
+      if (tabular && cols != null) {
+        Hit hit = fromCells(cells, cols);
+        if (hit != null) {
+          parsed++;
+          if (!out.containsKey(hit.digits)) {
+            out.put(hit.digits, hit);
+          }
+          continue;
+        }
       }
       List<String> phones = phonesIn(trimmed);
       if (phones.isEmpty()) {
@@ -51,7 +82,7 @@ public final class AlumniGroup {
       }
     }
     if (parsed == 0) {
-      for (String token : text.split("[\\s,;]+")) {
+      for (String token : raw.split("[\\s,;]+")) {
         String digits = AlumniDesk.storePhone(token);
         if (digits.isEmpty() || out.containsKey(digits)) {
           continue;
@@ -121,12 +152,86 @@ public final class AlumniGroup {
     member.lastName = name.substring(space + 1).trim();
   }
 
-  private static boolean isHeader(String line) {
-    String lower = line.toLowerCase(Locale.US);
-    if (lower.contains("phone") && (lower.contains("name") || lower.contains("number"))) {
-      return phonesIn(line).isEmpty();
+  private static Hit fromCells(List<String> cells, int[] cols) {
+    String digits = AlumniDesk.storePhone(cell(cells, cols[0]));
+    if (digits.isEmpty()) {
+      return null;
     }
-    return false;
+    String contact = cell(cells, cols[1]);
+    String push = cell(cells, cols[2]);
+    Hit hit = new Hit();
+    hit.digits = digits;
+    if (AlumniDesk.hasLetter(contact)) {
+      hit.name = contact.trim();
+    } else if (AlumniDesk.hasLetter(push)) {
+      hit.name = push.trim();
+    }
+    return hit;
+  }
+
+  private static boolean looksLikeHeader(List<String> cells) {
+    boolean number = false;
+    boolean name = false;
+    boolean push = false;
+    if (cells == null) {
+      return false;
+    }
+    for (String cell : cells) {
+      String n = norm(cell);
+      if (n.equals("push name") || n.equals("pushname") || n.equals("push")) {
+        push = true;
+      } else if (n.equals("number") || n.equals("phone") || n.equals("phone number")) {
+        number = true;
+      } else if (n.equals("name") || n.equals("contact name") || n.equals("contact")) {
+        name = true;
+      }
+    }
+    return number && (name || push);
+  }
+
+  private static int[] mapHeader(List<String> cells) {
+    int number = -1;
+    int name = -1;
+    int push = -1;
+    for (int i = 0; i < cells.size(); i++) {
+      String n = norm(cells.get(i));
+      if ((n.equals("push name") || n.equals("pushname") || n.equals("push")) && push < 0) {
+        push = i;
+      } else if ((n.equals("number") || n.equals("phone") || n.equals("phone number"))
+          && number < 0) {
+        number = i;
+      } else if ((n.equals("name") || n.equals("contact name") || n.equals("contact"))
+          && name < 0) {
+        name = i;
+      }
+    }
+    if (number < 0) {
+      number = 0;
+    }
+    return new int[] {number, name, push};
+  }
+
+  /** First cell is already a number → number, Name, Push Name. */
+  private static int[] defaultMap(List<String> cells) {
+    if (cells == null || cells.isEmpty()) {
+      return null;
+    }
+    if (AlumniDesk.storePhone(cell(cells, 0)).isEmpty()) {
+      return null;
+    }
+    return new int[] {0, 1, 2};
+  }
+
+  private static String cell(List<String> cells, int index) {
+    if (cells == null || index < 0 || index >= cells.size()) {
+      return "";
+    }
+    String value = cells.get(index);
+    return value == null ? "" : value.trim();
+  }
+
+  private static String norm(String cell) {
+    return cell == null ? "" : cell.trim().toLowerCase(Locale.US);
   }
 
   private static List<String> phonesIn(String line) {
@@ -184,7 +289,11 @@ public final class AlumniGroup {
       out.append(c);
     }
     String name = out.toString().replaceAll("\\s+", " ").trim();
-    if (!AlumniDesk.hasLetter(name) || name.equalsIgnoreCase("name") || name.equalsIgnoreCase("phone")) {
+    if (!AlumniDesk.hasLetter(name)
+        || name.equalsIgnoreCase("name")
+        || name.equalsIgnoreCase("phone")
+        || name.equalsIgnoreCase("number")
+        || name.equalsIgnoreCase("push name")) {
       return "";
     }
     return name;

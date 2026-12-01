@@ -82,7 +82,7 @@
   <string name="alumni_fill_in_hint">Ask them for name, birthday, gender. Tap to fill.</string>
   <string name="alumni_group_import">Import group numbers</string>
   <string name="alumni_group_import_title">FSFUI Alumni group numbers</string>
-  <string name="alumni_group_import_hint">Paste the export (names optional). Numbers already in the desk get an In group mark. New numbers land on Fill in so you can add details as they send them.</string>
+  <string name="alumni_group_import_hint">CSV with columns number, Name, Push Name. Numbers look like 2348123456789 or 13124567890. Name is the contact (empty if not saved). Push Name is their WhatsApp name. Contact name is used when present. Numbers already on the desk get In group. New numbers land on Fill in.</string>
   <string name="alumni_group_import_paste">Paste</string>
   <string name="alumni_group_import_file">From file</string>
   <string name="alumni_group_import_ok">Group in. %1$d already on the desk marked in group. %2$d new numbers on Fill in.</string>

@@ -11,6 +11,30 @@ import org.junit.Test;
 
 public class AlumniGroupTest {
   @Test
+  public void parseReadsQuotedNumberNamePushNameCsv() {
+    List<AlumniGroup.Hit> hits = AlumniGroup.parse(
+      "\"number\", \"Name\", \"Push Name\"\n"
+        + "2348123456789,Ada Okafor,Ada\n"
+        + "\"2348090000000\",\"\",\"Campus Ada\"\n"
+        + "13124567890,,\n");
+    assertEquals(3, hits.size());
+    assertEquals("2348123456789", hits.get(0).digits);
+    assertEquals("Ada Okafor", hits.get(0).name);
+    assertEquals("2348090000000", hits.get(1).digits);
+    assertEquals("Campus Ada", hits.get(1).name);
+    assertEquals("13124567890", hits.get(2).digits);
+    assertEquals("", hits.get(2).name);
+  }
+
+  @Test
+  public void contactNameWinsOverPushName() {
+    List<AlumniGroup.Hit> hits = AlumniGroup.parse(
+      "number,Name,Push Name\n2348011111111,Tobi Ade,tobi123\n");
+    assertEquals(1, hits.size());
+    assertEquals("Tobi Ade", hits.get(0).name);
+  }
+
+  @Test
   public void parseReadsNamesAndLocalNigerianNumbers() {
     List<AlumniGroup.Hit> hits = AlumniGroup.parse(
       "Name,Phone\n"
